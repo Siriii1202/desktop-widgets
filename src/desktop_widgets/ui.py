@@ -1314,7 +1314,9 @@ class AgendaCard(Card):
 
     def render(self):
         today = date.today()
-        self.date_label.setText(f"{today:%m 月 %d 日} · 星期{'一二三四五六日'[today.weekday()]}")
+        self.date_label.setText(
+            f"{today.month:02d} 月 {today.day:02d} 日 · 星期{'一二三四五六日'[today.weekday()]}"
+        )
         events = self.record["events"] if self.record.get("synced_day") == today.isoformat() else []
         text = (
             "今天没有日程"
