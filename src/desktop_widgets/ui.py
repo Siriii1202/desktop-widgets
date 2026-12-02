@@ -624,7 +624,6 @@ class Card(QWidget):
             logging.getLogger("desktop_widgets").warning("Desktop band update failed")
         self.grip.setVisible(not self.record["locked"])
         self.update()
-        QTimer.singleShot(0, self.repaint)
 
     def menu(self):
         menu = QMenu(self)
@@ -1063,12 +1062,12 @@ class NoteCard(Card):
     def image_menu(self, position):
         menu = self.editor.createStandardContextMenu()
         menu.addSeparator()
-        menu.addAction("插入图片…", self.open_image)
+        menu.addAction("Insert Image…", self.open_image)
         menu.exec(self.editor.viewport().mapToGlobal(position))
         menu.deleteLater()
 
     def open_image(self):
-        dialog = QFileDialog(self.controller.manager, "插入图片")
+        dialog = QFileDialog(self.controller.manager, "Insert Image")
         dialog.setOption(QFileDialog.Option.DontUseNativeDialog)
         dialog.setNameFilter("图片 (*.png *.jpg *.jpeg *.webp *.bmp)")
         dialog.setFileMode(QFileDialog.FileMode.ExistingFile)
@@ -1308,12 +1307,13 @@ class AgendaCard(Card):
             self.status.setText("上次更新：" + record["synced_at"])
         self.status.setWordWrap(True)
         row = QHBoxLayout()
-        self.refresh_button = button("🔄", controller.refresh_agenda)
+        self.refresh_button = button("⟳", controller.refresh_agenda)
         self.refresh_button.setToolTip("刷新日程")
         self.refresh_button.setFixedSize(32, 32)
         self.refresh_button.setStyleSheet(
-            "QPushButton {background: transparent; border: none; padding: 0; font-size: 19px;}"
-            "QPushButton:hover {background: rgba(255,255,255,45); border-radius: 8px;}"
+            "QPushButton, QPushButton:hover, QPushButton:pressed {"
+            "background: transparent; border: none; padding: 0; color: #2f3c35;"
+            "font-family: 'Segoe UI Symbol'; font-size: 22px;}"
         )
         row.addWidget(self.refresh_button)
         row.addWidget(self.status, 1)

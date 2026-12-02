@@ -6,7 +6,7 @@ $env:PYTHONUTF8 = '1'
 $env:UV_CACHE_DIR = Join-Path $projectDirectory '.local-data\uv-cache'
 $repo = 'Siriii1202/desktop-widgets'
 $repoUrl = "https://github.com/$repo"
-$tag = 'v0.1.0'
+$tag = 'v0.1.1'
 
 function Assert-Exit([string]$Action) {
     if ($LASTEXITCODE -ne 0) { throw "$Action failed (exit $LASTEXITCODE)." }
@@ -55,8 +55,14 @@ gh auth setup-git
 Assert-Exit 'Configure Git authentication'
 $branch = git branch --show-current
 Assert-Exit 'Read branch'
-git push -u origin $branch
-Assert-Exit 'Push commits'
+if ($branch.Trim() -ne 'master') { throw 'Merge the release PR into master first.' }
+git fetch origin master
+Assert-Exit 'Fetch merged release commit'
+$remoteCommit = git rev-parse origin/master
+$localCommit = git rev-parse HEAD
+if ($remoteCommit.Trim() -ne $localCommit.Trim()) {
+    throw 'Merge the release PR and synchronize master before publishing.'
+}
 $commit = git rev-parse HEAD
 Assert-Exit 'Read commit'
 
@@ -76,7 +82,7 @@ Assert-Exit 'GitHub Actions'
 
 $existingTag = git rev-parse --quiet --verify "refs/tags/$tag^{commit}"
 if ($LASTEXITCODE -ne 0) {
-    git tag -a $tag -m 'Desktop Widgets 0.1.0'
+    git tag -a $tag -m 'Desktop Widgets 0.1.1'
     Assert-Exit 'Create version tag'
 } elseif ($existingTag.Trim() -ne $commit.Trim()) {
     throw 'Version tag already points to another commit; it will not be overwritten.'
@@ -85,8 +91,8 @@ git push origin "refs/tags/$tag"
 Assert-Exit 'Push version tag'
 
 $artifacts = @(
-    (Join-Path $projectDirectory 'dist\desktop_widgets-0.1.0-py3-none-any.whl'),
-    (Join-Path $projectDirectory 'dist\desktop_widgets-0.1.0.tar.gz')
+    (Join-Path $projectDirectory 'dist\desktop_widgets-0.1.1-py3-none-any.whl'),
+    (Join-Path $projectDirectory 'dist\desktop_widgets-0.1.1.tar.gz')
 )
 $hashes = foreach ($artifact in $artifacts) {
     $hash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -97,7 +103,7 @@ $hashes | Set-Content -LiteralPath $checksumFile -Encoding ascii
 $assets = $artifacts + @($checksumFile)
 try { gh release view $tag --repo $repo --json tagName --jq .tagName 2>$null } catch { }
 if ($LASTEXITCODE -ne 0) {
-    gh release create $tag @assets --repo $repo --verify-tag --title 'Desktop Widgets v0.1.0' --notes-file 'docs/releases/v0.1.0.md'
+    gh release create $tag @assets --repo $repo --verify-tag --title 'Desktop Widgets v0.1.1' --notes-file 'docs/releases/v0.1.1.md'
     Assert-Exit 'Create GitHub Release'
 } else {
     $assetJson = gh release view $tag --repo $repo --json assets
