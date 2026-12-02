@@ -1039,10 +1039,8 @@ class NoteCard(Card):
         self.editor = NoteEdit(controller.store.assets, self)
         self.editor.setHtml(record["html"])
         self.body.addWidget(self.editor, 1)
-        row = QHBoxLayout()
-        row.addWidget(button("＋ 图片", self.open_image))
-        row.addStretch()
-        self.body.addLayout(row)
+        self.editor.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.editor.customContextMenuRequested.connect(self.image_menu)
         self.note_timer = QTimer(self)
         self.note_timer.setSingleShot(True)
         self.note_timer.setInterval(450)
@@ -1061,6 +1059,13 @@ class NoteCard(Card):
         self.note_timer.stop()
         self.record["html"] = self.editor.toHtml()
         super().flush()
+
+    def image_menu(self, position):
+        menu = self.editor.createStandardContextMenu()
+        menu.addSeparator()
+        menu.addAction("插入图片…", self.open_image)
+        menu.exec(self.editor.viewport().mapToGlobal(position))
+        menu.deleteLater()
 
     def open_image(self):
         dialog = QFileDialog(self.controller.manager, "插入图片")
@@ -1302,12 +1307,16 @@ class AgendaCard(Card):
         if record.get("synced_at"):
             self.status.setText("上次更新：" + record["synced_at"])
         self.status.setWordWrap(True)
-        self.body.addWidget(self.status)
         row = QHBoxLayout()
-        self.refresh_button = button("刷新", controller.refresh_agenda)
+        self.refresh_button = button("🔄", controller.refresh_agenda)
+        self.refresh_button.setToolTip("刷新日程")
+        self.refresh_button.setFixedSize(32, 32)
+        self.refresh_button.setStyleSheet(
+            "QPushButton {background: transparent; border: none; padding: 0; font-size: 19px;}"
+            "QPushButton:hover {background: rgba(255,255,255,45); border-radius: 8px;}"
+        )
         row.addWidget(self.refresh_button)
-        row.addWidget(button("订阅设置", lambda: controller.show_manager(2)))
-        row.addStretch()
+        row.addWidget(self.status, 1)
         self.body.addLayout(row)
         self.finish()
         self.render()
