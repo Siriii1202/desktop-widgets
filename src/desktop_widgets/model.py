@@ -71,15 +71,15 @@ def progress(tasks: list[dict]) -> tuple[int, int, int]:
 
 
 def new_widget(kind: str, index: int = 0) -> dict:
-    colors = {"todo": "#E4EAE3", "note": "#F1E1E7", "agenda": "#E3E8F3"}
-    titles = {"todo": "我的待办", "note": "随手记", "agenda": "当天日程"}
+    colors = {"todo": "#E4EAE3", "note": "#F1E1E7", "agenda": "#E3E8F3", "photo": "#FFFFFF"}
+    titles = {"todo": "我的待办", "note": "随手记", "agenda": "当天日程", "photo": "照片"}
     return {
         "id": uid(),
         "kind": kind,
         "title": titles[kind],
         "color": colors[kind],
-        "opacity": 78,
-        "blur": True,
+        "opacity": 100 if kind == "photo" else 78,
+        "blur": kind != "photo",
         "topmost": False,
         "locked": False,
         "visible": True,
@@ -87,6 +87,7 @@ def new_widget(kind: str, index: int = 0) -> dict:
         "geometry": [80 + index * 44, 100 + index * 40, 350, 430],
         "tasks": [],
         "html": "",
+        "photo": "",
         "events": [],
         "synced_at": "",
         "synced_day": "",
@@ -105,7 +106,7 @@ class Store:
         self.assets.mkdir(exist_ok=True)
         self.path = self.directory / "state.json"
         self.backup = self.directory / "state.backup.json"
-        self.data = {"version": 1, "widgets": [], "outlook": {"client_id": ""}}
+        self.data = {"version": 1, "widgets": [], "outlook": {"ics_url": ""}}
         self.recovered = False
         if self.path.exists():
             try:
@@ -122,9 +123,14 @@ class Store:
         data = json.loads(path.read_text(encoding="utf-8"))
         if data["version"] != 1 or not isinstance(data["widgets"], list):
             raise ValueError("Unsupported state")
+        # Keep widgets intact while retiring the old account/app registration settings.
+        settings = data.get("outlook", {})
+        if not isinstance(settings, dict) or not isinstance(settings.get("ics_url", ""), str):
+            raise ValueError("Invalid subscription settings")
+        data["outlook"] = {"ics_url": settings.get("ics_url", "")}
         seen = set()
         for widget in data["widgets"]:
-            if widget["kind"] not in ("todo", "note", "agenda") or widget["id"] in seen:
+            if widget["kind"] not in ("todo", "note", "agenda", "photo") or widget["id"] in seen:
                 raise ValueError("Invalid widget")
             seen.add(widget["id"])
             if len(widget["geometry"]) != 4:

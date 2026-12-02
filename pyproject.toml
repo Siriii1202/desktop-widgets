@@ -12,9 +12,16 @@ license = "MIT"
 dependencies = [
     "PySide6>=6.8,<7",
     "Pillow>=11,<13",
-    "msal>=1.31,<2",
-    "msal-extensions>=1.2,<2",
     "requests>=2.32,<3",
+    "icalendar>=6.3,<8",
+    "recurring-ical-events>=3.8,<4",
+    "tzlocal>=5,<6",
+    "winrt-windows-ui-composition-interop==3.2.1; sys_platform == 'win32'",
+    "winrt-windows-foundation-numerics==3.2.1; sys_platform == 'win32'",
+    "winrt-windows-ui-composition==3.2.1; sys_platform == 'win32'",
+    "winrt-windows-ui-composition-desktop==3.2.1; sys_platform == 'win32'",
+    "winrt-windows-system==3.2.1; sys_platform == 'win32'",
+    "winrt-windows-foundation==3.2.1; sys_platform == 'win32'",
 ]
 
 [dependency-groups]

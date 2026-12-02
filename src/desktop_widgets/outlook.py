@@ -1,138 +1,127 @@
-"""Read-only Microsoft Graph access with a Windows DPAPI-protected token cache."""
+"""Read-only Outlook ICS subscriptions, without account login."""
 
 from __future__ import annotations
 
-import sys
-from datetime import date, datetime, time, timedelta, timezone
-from pathlib import Path
-from urllib.parse import quote, urlparse
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, time, timedelta
+from urllib.parse import urlsplit, urlunsplit
 
-import msal
+import recurring_ical_events
 import requests
-from msal_extensions import FilePersistenceWithDataProtection, PersistedTokenCache
+from icalendar import Calendar
+from tzlocal import get_localzone
 
-SCOPES = ["Calendars.ReadBasic"]
-GRAPH = "https://graph.microsoft.com/v1.0"
-
-
-class ConnectionRequired(Exception):
-    pass
+MAX_BYTES = 10_000_000
+HOSTS = {"outlook.live.com", "outlook.office.com", "outlook.office365.com"}
 
 
-def graph_time(value: dict) -> datetime:
-    text = value["dateTime"]
-    # Graph sometimes uses seven fractional digits; Python accepts microseconds.
-    moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    if moment.tzinfo is None:
-        zone = value.get("timeZone", "UTC")
-        if zone in ("UTC", "Etc/UTC"):
-            moment = moment.replace(tzinfo=timezone.utc)
-        else:
-            moment = moment.replace(tzinfo=ZoneInfo(zone))
-    return moment.astimezone()
+class SubscriptionError(Exception):
+    """User-facing error without private URLs."""
 
 
-def normalize_event(event: dict, today: date) -> dict | None:
-    if event.get("isCancelled"):
+def subscription_url(value: str) -> str:
+    value = value.strip()
+    if value.lower().startswith("webcal://"):
+        value = "https://" + value[9:]
+    try:
+        parsed = urlsplit(value)
+        valid = (
+            parsed.scheme == "https"
+            and parsed.hostname in HOSTS
+            and parsed.port in (None, 443)
+            and not parsed.username
+            and not parsed.password
+            and not parsed.fragment
+            and parsed.path.lower().endswith(".ics")
+            and not any(char.isspace() for char in value)
+        )
+    except ValueError:
+        valid = False
+    if not valid:
+        raise SubscriptionError("请粘贴 Outlook 发布的完整 ICS 链接，末尾通常为 calendar.ics。")
+    return urlunsplit(parsed)
+
+
+def normalize_event(event, today: date, zone=None) -> dict | None:
+    if str(event.get("STATUS", "")).upper() == "CANCELLED":
         return None
-    start, end = graph_time(event["start"]), graph_time(event["end"])
-    # All-day end dates are exclusive, including events spanning several days.
-    if event.get("isAllDay"):
-        if not start.date() <= today < end.date():
+    zone = zone or get_localzone()
+    start = event.decoded("DTSTART")
+    all_day = not isinstance(start, datetime)
+    end = event.decoded("DTEND", None)
+    if end is None:
+        end = start + event.decoded("DURATION", timedelta(days=1) if all_day else timedelta())
+    if all_day:
+        if isinstance(end, datetime) or end <= start:
+            raise ValueError("Invalid all-day range")
+        if not start <= today < end:
             return None
-    elif end.date() < today or start.date() > today:
-        return None
-    elif end.date() == today and end.time() == time.min:
-        return None
+        start = datetime.combine(start, time.min, zone)
+        end = datetime.combine(end, time.min, zone)
+    else:
+        if not isinstance(end, datetime):
+            raise ValueError("Mixed date types")
+        start = start.replace(tzinfo=zone) if start.tzinfo is None else start.astimezone(zone)
+        end = end.replace(tzinfo=zone) if end.tzinfo is None else end.astimezone(zone)
+        if end < start:
+            raise ValueError("Invalid event range")
+        midnight = datetime.combine(today, time.min, zone)
+        tomorrow = datetime.combine(today + timedelta(days=1), time.min, zone)
+        if start >= tomorrow or (end <= midnight if end > start else start < midnight):
+            return None
     return {
-        "id": event["id"],
-        "title": event.get("subject") or "（无标题）",
-        "location": event.get("location", {}).get("displayName", ""),
+        "id": str(event.get("UID", "")) + ":" + start.isoformat(),
+        "title": str(event.get("SUMMARY", "")) or "（无标题）",
+        "location": str(event.get("LOCATION", "")),
         "start": start.isoformat(),
         "end": end.isoformat(),
-        "all_day": bool(event.get("isAllDay")),
+        "all_day": all_day,
     }
 
 
-class Outlook:
-    def __init__(self, directory: Path, client_id: str):
-        if not client_id:
-            raise ConnectionRequired("请先在 Outlook 设置中填写应用 ID 并连接账户。")
-        if sys.platform != "win32":
-            raise ConnectionRequired("此版本的加密登录存储仅支持 Windows。")
-        cache = PersistedTokenCache(
-            FilePersistenceWithDataProtection(str(directory / "tokens.bin"))
-        )
-        self.app = msal.PublicClientApplication(
-            client_id,
-            authority="https://login.microsoftonline.com/common",
-            token_cache=cache,
-            timeout=20,
-        )
+def parse_calendar(content: bytes, today: date, zone=None) -> list[dict]:
+    zone = zone or get_localzone()
+    try:
+        if not content.lstrip(b"\xef\xbb\xbf\r\n \t").startswith(b"BEGIN:VCALENDAR"):
+            raise ValueError("Not a calendar")
+        calendar = Calendar.from_ical(content)
+        for event in calendar.walk("VEVENT"):
+            if event.errors or "DTSTART" not in event:
+                raise ValueError("Invalid event")
+        start = datetime.combine(today, time.min, zone)
+        end = datetime.combine(today + timedelta(days=1), time.min, zone)
+        occurrences = recurring_ical_events.of(calendar).between(start, end)
+        events = [
+            result
+            for event in occurrences
+            if (result := normalize_event(event, today, zone)) is not None
+        ]
+        return sorted(events, key=lambda item: (not item["all_day"], item["start"]))
+    except Exception as exc:
+        raise SubscriptionError(
+            "日历内容无法解析，请确认使用 ICS 链接，并重新发布后重试。"
+        ) from exc
 
-    def disconnect(self):
-        for account in self.app.get_accounts():
-            self.app.remove_account(account)
 
-    def begin_login(self) -> dict:
-        flow = self.app.initiate_device_flow(scopes=SCOPES)
-        if "user_code" not in flow:
-            raise ConnectionRequired("无法开始微软登录，请检查应用 ID、网络及公共客户端设置。")
-        return flow
+class OutlookSubscription:
+    def __init__(self, url: str):
+        self.url = subscription_url(url)
 
-    def finish_login(self, flow: dict):
-        result = self.app.acquire_token_by_device_flow(flow)
-        if "access_token" not in result:
-            raise ConnectionRequired("登录尚未完成或授权已取消，请重新连接。")
-
-    def token(self) -> str:
-        accounts = self.app.get_accounts()
-        result = self.app.acquire_token_silent(SCOPES, account=accounts[0]) if accounts else None
-        if not result or "access_token" not in result:
-            raise ConnectionRequired("请连接 Outlook；已有登录可能已过期。")
-        return result["access_token"]
-
-    def _get_all(self, path: str, params: dict | None = None) -> list[dict]:
-        headers = {"Authorization": f"Bearer {self.token()}", "Prefer": 'outlook.timezone="UTC"'}
-        url, items = GRAPH + path, []
-        while url:
-            # Never forward an access token to a different host via a nextLink.
-            parsed = urlparse(url)
-            if parsed.scheme != "https" or parsed.netloc != "graph.microsoft.com":
-                raise ConnectionRequired("微软服务返回了无效的分页地址。")
-            response = requests.get(
-                url, params=params, headers=headers, timeout=25, allow_redirects=False
-            )
-            if response.status_code in (401, 403):
-                raise ConnectionRequired("日历读取未获授权，请检查权限或重新连接。")
-            response.raise_for_status()
-            data = response.json()
-            items.extend(data.get("value", []))
-            url, params = data.get("@odata.nextLink"), None
-        return items
-
-    def calendars(self) -> list[dict]:
-        return self._get_all("/me/calendars", {"$select": "id,name"})
-
-    def today(self, calendar_id: str = "", today: date | None = None) -> list[dict]:
-        today = today or date.today()
-        # astimezone() on each naive midnight preserves DST changes across days.
-        start = datetime.combine(today, time.min).astimezone()
-        end = datetime.combine(today + timedelta(days=1), time.min).astimezone()
-        path = (
-            f"/me/calendars/{quote(calendar_id, safe='')}/calendarView"
-            if calendar_id
-            else "/me/calendarView"
-        )
-        raw = self._get_all(
-            path,
-            {
-                "startDateTime": start.isoformat(),
-                "endDateTime": end.isoformat(),
-                "$select": "id,subject,start,end,location,isAllDay,isCancelled",
-                "$top": "100",
-            },
-        )
-        events = [item for event in raw if (item := normalize_event(event, today)) is not None]
-        return sorted(events, key=lambda event: (not event["all_day"], event["start"]))
+    def today(self, today: date | None = None) -> list[dict]:
+        try:
+            with requests.get(
+                self.url,
+                timeout=(10, 25),
+                stream=True,
+                allow_redirects=False,
+                headers={"Accept": "text/calendar", "User-Agent": "DesktopWidgets/0.1"},
+            ) as response:
+                if response.status_code != 200:
+                    raise SubscriptionError("订阅读取失败，请检查网络及 Outlook 中的日历发布状态。")
+                content = bytearray()
+                for chunk in response.iter_content(65536):
+                    content.extend(chunk)
+                    if len(content) > MAX_BYTES:
+                        raise SubscriptionError("日历文件过大，请减少发布范围后重试。")
+            return parse_calendar(bytes(content), today or date.today())
+        except requests.RequestException as exc:
+            raise SubscriptionError("订阅连接失败，请检查网络后重试。已有日程会保留。") from exc

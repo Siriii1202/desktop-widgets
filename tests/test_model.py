@@ -6,6 +6,17 @@ import pytest
 from desktop_widgets.model import Store, StoreError, next_occurrence, progress, rollover
 
 
+def test_old_account_settings_migrate_without_losing_widgets(tmp_path):
+    store = Store(tmp_path)
+    record = store.add("note")
+    record["html"] = "旧便签保留"
+    store.data["outlook"] = {"client_id": "old-id", "calendar_id": "old-calendar"}
+    store.save()
+    loaded = Store(tmp_path)
+    assert loaded.data["outlook"] == {"ics_url": ""}
+    assert loaded.data["widgets"][0]["html"] == "旧便签保留"
+
+
 def test_month_end_does_not_drift_after_february():
     rule = {"kind": "monthly", "anchor": "2027-01-31", "monthday": 31}
     assert next_occurrence(rule, date(2027, 1, 31)) == date(2027, 2, 28)
