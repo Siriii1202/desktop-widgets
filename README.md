@@ -36,7 +36,7 @@ python -m venv .venv
 - 照片：选择本地图片，拖动改变位置，右下角改变尺寸；左上角悬停显示锁定图标。
 - 日程：在“订阅设置”粘贴 Outlook 发布的 ICS 链接，显示当天时间、标题和地点。
   通过管理面板配置订阅；组件底部的 ⟳ 可手动刷新，右侧显示上次更新时间。
-  详见 [Outlook 订阅说明](docs/outlook.md)，不需要 Azure 或微软账号绑定。
+  详见 [Outlook 订阅说明](docs/outlook.md)。
 - 各组件通过左上角锁定、右上角菜单设置颜色、透明度及置顶。拖动标题移动，右下角调整尺寸。
 - 管理面板支持多选显示、收起和删除，删除后可从回收站恢复。
 - 托盘菜单可一键隐藏/恢复、打开管理面板及退出。Ctrl+Alt+W 可用时也能隐藏/恢复。
@@ -70,7 +70,7 @@ python scripts/check_release.py --history --dist-dir dist
 GUI 用例逐项在独立进程中运行，避免 Qt 原生状态跨测试泄漏；任一用例失败都会使检查失败。
 
 桌面交互和 Outlook ICS 订阅通过 Windows 实机验证。更多验证步骤见
-[验证记录](docs/validation.md) 和 [手动测试清单](docs/manual-checks.md)。
+[验证记录](docs/validation.md) 和 [人工验收清单](docs/manual-checks.md)。
 
 ## 版本与发布
 
@@ -83,7 +83,7 @@ v0.1.1 发布物为本项目 wheel、sdist 及 GitHub 源码归档，包含帮�
 
 使用 ChatGPT / Codex 协助需求整理、实现、调试、测试、文档及发布准备。
 人工核查包括逐项提出交互要求、真实 Windows 桌面试用、重启和数据恢复检查、核对 Outlook 日程。
-自动测试验证核心行为、边界与异常；真实显示效果由用户验收。未验证场景保留在人工清单中。
+自动测试验证核心行为、边界与异常；
 
 ## 开源与贡献
 
