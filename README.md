@@ -91,5 +91,5 @@ v0.1.0 发布物为本项目 wheel、sdist 及 GitHub 源码归档，包含帮�
 
 
 维护者发布：在已登录 GitHub CLI 的 PowerShell 运行 `./scripts/publish.ps1`。
-脚本验证账号和工作区，推送真实提交历史，等待 CI 成功，再创建 v0.1.0 Tag 与 Release。
+改动通过 PR 合并后再发布；脚本验证账号、工作区及远端 master，等待 CI 成功后处理版本 Tag 与 Release。
 如果 CI 失败，先修复并提交，再重新运行。脚本不覆盖已有标签及 Release 资源。

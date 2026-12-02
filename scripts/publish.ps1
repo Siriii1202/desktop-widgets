@@ -55,8 +55,14 @@ gh auth setup-git
 Assert-Exit 'Configure Git authentication'
 $branch = git branch --show-current
 Assert-Exit 'Read branch'
-git push -u origin $branch
-Assert-Exit 'Push commits'
+if ($branch.Trim() -ne 'master') { throw 'Merge the release PR into master first.' }
+git fetch origin master
+Assert-Exit 'Fetch merged release commit'
+$remoteCommit = git rev-parse origin/master
+$localCommit = git rev-parse HEAD
+if ($remoteCommit.Trim() -ne $localCommit.Trim()) {
+    throw 'Local master differs from origin/master. Merge changes through a PR before releasing.'
+}
 $commit = git rev-parse HEAD
 Assert-Exit 'Read commit'
 
