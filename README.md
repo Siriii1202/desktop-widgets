@@ -21,7 +21,7 @@ python -m uv run --locked python -X utf8 -m desktop_widgets
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .\desktop_widgets-0.1.0-py3-none-any.whl
+.\.venv\Scripts\python.exe -m pip install .\desktop_widgets-0.1.1-py3-none-any.whl
 .\.venv\Scripts\python.exe -X utf8 -m desktop_widgets
 ```
 
@@ -57,7 +57,7 @@ ICS 为只读订阅，程序不会修改 Outlook 日历。拥有发布链接的�
 python -m uv sync --locked --dev
 python -m uv run --locked ruff check .
 python -m uv run --locked ruff format --check .
-python -m uv run --locked pytest
+python -m uv run --locked python scripts/run_tests.py
 python -m uv run --locked pre-commit install
 python -m uv run --locked pre-commit run --all-files
 python -m uv build --no-sources
@@ -67,13 +67,14 @@ python scripts/check_release.py --history --dist-dir dist
 测试使用临时目录和 Qt 离屏平台，不接触个人笔记及真实日历。
 [CI](.github/workflows/ci.yml) 在干净 Windows 环境按 `uv.lock` 安装，测试 Python 3.10、3.13，
 执行 Ruff、pytest、pre-commit、构建、内容检查及独立环境 wheel 启动检查。
+GUI 用例逐项在独立进程中运行，避免 Qt 原生状态跨测试泄漏；任一用例失败都会使检查失败。
 
 桌面交互和 Outlook ICS 订阅通过 Windows 实机验证。更多验证步骤见
 [验证记录](docs/validation.md) 和 [手动测试清单](docs/manual-checks.md)。
 
 ## 版本与发布
 
-v0.1.0 发布物为本项目 wheel、sdist 及 GitHub 源码归档，包含帮助及许可声明。
+v0.1.1 发布物为本项目 wheel、sdist 及 GitHub 源码归档，包含帮助及许可声明。
 不捆绑 Qt DLL、虚拟环境或用户资料。构建输出在 dist 中，发布前检查 Git 历史和归档内容。
 [更新记录](CHANGELOG.md) · [Actions](https://github.com/Siriii1202/desktop-widgets/actions) ·
 [Release](https://github.com/Siriii1202/desktop-widgets/releases)
@@ -91,5 +92,5 @@ v0.1.0 发布物为本项目 wheel、sdist 及 GitHub 源码归档，包含帮�
 
 
 维护者发布：在已登录 GitHub CLI 的 PowerShell 运行 `./scripts/publish.ps1`。
-脚本验证账号和工作区，推送真实提交历史，等待 CI 成功，再创建 v0.1.0 Tag 与 Release。
+脚本验证账号和工作区，推送真实提交历史，等待 CI 成功，再创建 v0.1.1 Tag 与 Release。
 如果 CI 失败，先修复并提交，再重新运行。脚本不覆盖已有标签及 Release 资源。

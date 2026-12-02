@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — 2026-12-02
 
 - Simplify agenda controls to a monochrome refresh symbol and update timestamp.
 - Move note image insertion to the editor context menu (Insert Image…).
+- Run GUI tests in separate processes to prevent native Qt state leaking across cases.
+- Explicitly select the CPython runtime for Windows CI.
 
 ## 0.1.0 — 2026-12-02
 
