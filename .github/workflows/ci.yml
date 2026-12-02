@@ -37,7 +37,7 @@ jobs:
       - run: uv sync --locked --dev
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
-      - run: uv run --locked pytest
+      - run: uv run --locked python scripts/run_tests.py
       - run: uv run --locked pre-commit run --all-files
       - run: uv build --no-sources
       - run: uv run --locked python scripts/check_release.py --history --dist-dir dist
