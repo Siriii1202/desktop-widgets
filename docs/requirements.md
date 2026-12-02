@@ -63,7 +63,7 @@ Windows 桌面组件集成。待办、便签、照片、当天日程各为独立
 - 保存应能应对写入失败和中断，避免破坏上一份有效数据。
 - ICS 链接保存在本机，可更换和断开；支持循环及例外事件，刷新失败保留当天缓存。
 
-## 课程约束
+## 工程交付规范
 
 Python 项目；有意义的 Git 迭代提交；uv、pyproject.toml、uv.lock；pytest；Ruff；pre-commit；
 GitHub Actions；README、LICENSE、贡献说明及依赖许可检查；Tag 和 GitHub Release；Coding Agent 用途及人工核查说明。
