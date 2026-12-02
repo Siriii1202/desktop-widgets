@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Simplify agenda controls to a monochrome refresh symbol and update timestamp.
+- Move note image insertion to the editor context menu (Insert Image…).
+
 ## 0.1.0 — 2026-12-02
 
 First source release for Windows desktop widgets.
