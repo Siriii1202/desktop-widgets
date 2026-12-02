@@ -10,6 +10,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QUrl
 from PySide6.QtGui import QCloseEvent, QColor, QImage, QMouseEvent, QTextCursor, QTextDocument
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QFrame, QLabel, QLineEdit, QSlider
+from shiboken6 import delete
 
 from desktop_widgets.model import Store
 from desktop_widgets.ui import (
@@ -59,6 +60,8 @@ def glass_factory(monkeypatch):
 def controller(app, tmp_path):
     control = Controller(app, Store(tmp_path), native=False)
     yield control
+    control.quitting = True
+    control.cancel_subscription()
     control.timer.stop()
     control.sync_timer.stop()
     control.desktop_timer.stop()
@@ -68,10 +71,13 @@ def controller(app, tmp_path):
         if isinstance(card, NoteCard):
             card.note_timer.stop()
         card.hide()
-        card.deleteLater()
     control.manager.hide()
-    control.manager.deleteLater()
+    # Drain hide/resize callbacks while every window is still alive.
     app.processEvents()
+    for card in control.cards.values():
+        delete(card)
+    delete(control.manager)
+    delete(control.tray)
 
 
 def test_task_check_updates_progress_and_survives_reopen(controller):
