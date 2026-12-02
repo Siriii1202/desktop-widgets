@@ -624,7 +624,6 @@ class Card(QWidget):
             logging.getLogger("desktop_widgets").warning("Desktop band update failed")
         self.grip.setVisible(not self.record["locked"])
         self.update()
-        QTimer.singleShot(0, self.repaint)
 
     def menu(self):
         menu = QMenu(self)

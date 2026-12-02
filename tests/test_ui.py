@@ -72,8 +72,7 @@ def controller(app, tmp_path):
             card.note_timer.stop()
         card.hide()
     control.manager.hide()
-    # Drain hide/resize callbacks while every window is still alive.
-    app.processEvents()
+    # Delete synchronously; do not dispatch unrelated queued callbacks during teardown.
     for card in control.cards.values():
         delete(card)
     delete(control.manager)
