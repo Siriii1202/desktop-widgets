@@ -4,13 +4,12 @@ build-backend = "hatchling.build"
 
 [project]
 name = "desktop-widgets"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Independent Windows desktop widgets for tasks, notes, and Outlook agenda."
 readme = "README.md"
 requires-python = ">=3.10,<3.15"
 license = "MIT"
 dependencies = [
-    "PySide6>=6.8,<7",
     "Pillow>=11,<13",
     "requests>=2.32,<3",
     "icalendar>=6.3,<8",
@@ -22,6 +21,7 @@ dependencies = [
     "winrt-windows-ui-composition-desktop==3.2.1; sys_platform == 'win32'",
     "winrt-windows-system==3.2.1; sys_platform == 'win32'",
     "winrt-windows-foundation==3.2.1; sys_platform == 'win32'",
+    "pyside6-essentials>=6.8,<7",
 ]
 
 [dependency-groups]
@@ -33,6 +33,19 @@ dev = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/desktop_widgets"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"docs/outlook.md" = "desktop_widgets/resources/outlook.md"
+"THIRD_PARTY_NOTICES.md" = "desktop_widgets/resources/THIRD_PARTY_NOTICES.md"
+"docs/licenses" = "desktop_widgets/resources/licenses"
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src", "/tests", "/docs", "/assets", "/scripts", "/.github",
+    "/README.md", "/LICENSE", "/CONTRIBUTING.md", "/THIRD_PARTY_NOTICES.md",
+    "/CHANGELOG.md", "/pyproject.toml", "/uv.lock", "/.python-version",
+    "/.pre-commit-config.yaml", "/.gitignore", "/start.ps1", "/install-start-menu.ps1",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

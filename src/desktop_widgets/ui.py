@@ -1922,6 +1922,8 @@ class Controller(QObject):
         from PySide6.QtGui import QDesktopServices
 
         path = Path(__file__).resolve().parents[2] / "docs" / "outlook.md"
+        if not path.is_file():
+            path = Path(__file__).parent / "resources" / "outlook.md"
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
     def open_data(self):

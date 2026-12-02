@@ -1,0 +1,44 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.13']
+    env:
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: '0.13.10'
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --dev
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked pytest
+      - run: uv run --locked pre-commit run --all-files
+      - run: uv build --no-sources
+      - run: uv run --locked python scripts/check_release.py --history --dist-dir dist
+      - name: Smoke test installed wheel outside checkout
+        shell: pwsh
+        run: |
+          uv venv "$env:RUNNER_TEMP/wheel-smoke"
+          $smokePython = "$env:RUNNER_TEMP/wheel-smoke/Scripts/python.exe"
+          $wheel = (Get-Item dist/*.whl).FullName
+          uv pip install --python $smokePython $wheel
+          Push-Location $env:RUNNER_TEMP
+          & $smokePython -X utf8 -m desktop_widgets --version
+          & $smokePython -X utf8 -m desktop_widgets --help
+          & $smokePython -c "from pathlib import Path; import desktop_widgets, desktop_widgets.ui; from PySide6.QtWidgets import QApplication; app=QApplication([]); assert (Path(desktop_widgets.__file__).parent / 'resources/outlook.md').is_file()"
+          Pop-Location

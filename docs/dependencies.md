@@ -1,21 +1,7 @@
-# 直接运行依赖的许可记录
+# Dependency review
 
-以下是本地安装包元数据中的许可声明，针对当前 uv.lock；不是完整的二进制分发许可审计。
+See [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md) for the runtime inventory,
+license choices and distribution scope; original notices are in [licenses](licenses).
+The authoritative dependency versions and hashes are in `uv.lock`.
 
-| 依赖 | 已安装版本 | 元数据许可 |
-| --- | --- | --- |
-| PySide6 | 6.12.1 | LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only |
-| Pillow | 12.3.0 | MIT-CMU |
-| msal | 1.39.0 | MIT |
-| msal-extensions | 1.3.1 | MIT |
-| requests | 2.34.2 | Apache-2.0 |
-
-当前源码采用 MIT，不会改变第三方依赖的许可。
-图标为程序自行绘制，没有引入外部图标或壁纸素材；用户插入的图片属于个人数据，不进入仓库。
-
-发布前仍需：
-
-- 检查锁文件中间接依赖与 Qt 各模块的实际许可文件。
-- 保留要求的版权、许可证和 NOTICE 文本。
-- 若制作可执行安装包，单独核对 Qt / PySide6 的 LGPL 动态链接、替换及源码相关义务。
-- 核对最终分发物，不把当前源码许可误认为所有随包二进制文件的许可。
+OAuth/MSAL has been removed; calendar access uses a read-only ICS subscription.

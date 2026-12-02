@@ -141,3 +141,27 @@
 - 移除已证实无效的 clip_blur / SetWindowRgn 灰角路径；相应旧测试由新效果层生命周期及非激活层级测试替换。
 - 使用临时数据启动原生便签预览，实际截图确认圆角外没有灰方块、效果层位于内侧；已关闭临时预览，没有修改用户组件数据。正式桌面仍需用户重启新版验收。
 - 67 项测试通过，1 项 IPC 受限测试跳过；Ruff lint / format 通过。覆盖三种组件的效果层内缩、前景关闭模糊、移动缩放、置顶隐藏、开关与删除；背景层置于组件后方且不激活前景。
+
+
+## 2026-12-02：最终桌面验收与发布准备
+
+毛玻璃使用 CompositionRoundedRectangleGeometry，按卡片完整尺寸及相同圆角半径裁切，
+不向内缩小。用户在本机确认灰角及启动问题修复，允许开始课程发布步骤。
+真实 Outlook ICS 读取已由用户试用；本仓库不包含真实订阅地址或日程数据。
+受限执行环境无法创建 QLocalServer 命名管道，本地自动测试仅跳过该 IPC 用例；
+GitHub Windows CI 不设置跳过变量。Explorer 重启、多显示器仍列在人工检查清单。
+
+发布准备改为 PySide6-Essentials，避免安装未使用的 Qt Addons、PDF、WebEngine。
+wheel 安装使用用户数据目录，源码运行保持原有 .local-data 位置。
+本次环境的 Git Bash 提交钩子不可用，已单独执行 pre-commit 检查后提交。
+
+### v0.1.0 本地发布检查
+
+- Python 3.10.11：75 passed、1 skipped（仅 IPC 受限用例），Ruff lint/format 通过。
+- 新建空虚拟环境，按 uv.lock 重新同步开发依赖并重跑测试，同样 75 passed、1 skipped。
+- wheel/sdist 构建成功；独立虚拟环境按锁文件导出的运行依赖安装 wheel，
+  离开源码目录后 --version、--help、Qt 应用初始化、UI 导入、内置帮助和用户数据目录检查通过。
+- Git 当前文件、全部历史及 wheel/sdist 内容通过隐私检查，不包含个人订阅链接或运行数据。
+- PowerShell 发布脚本语法检查通过；GitHub Actions 和 Release 需远端实际执行后确认。
+- GitHub CLI 在用户本地提示登录成功，当前受限执行环境调用 API 仍返回 401；
+  已准备 scripts/publish.ps1，供用户在已登录终端执行同一发布流程。

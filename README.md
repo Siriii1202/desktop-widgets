@@ -1,105 +1,106 @@
 # Desktop Widgets
 
-一个面向 Windows 的 Python 桌面组件工具，包含待办、图文便签、照片和只读 Outlook 当天日程。
+Windows 桌面待办、图文便签、照片展示及只读 Outlook 日程。每个组件独立移动、缩放、锁定、隐藏，重启后恢复内容和位置。
 
-**当前阶段：本地可运行原型。自动测试已覆盖核心行为；桌面效果和真实 Outlook 订阅需要继续验收。**
+## 安装与运行
 
-## 准备开发环境
-
-需要 Windows、Python 3.10 及 uv。运行时使用 PySide6。
-背景透明度独立可调。Windows 11 毛玻璃使用原生 Composition 绘制和圆角裁切，与组件同尺寸、同半径；不可用时保留普通半透明背景。
-
-在项目目录执行：
+需要 Windows、Python 3.10–3.14。原生毛玻璃需要 Windows 11，其他环境使用普通透明背景。
+在项目目录的 PowerShell 执行：
 
 ```powershell
+python -m pip install uv==0.13.10
 python -m uv sync --locked
-```
-
-同步会按 `uv.lock` 创建项目自己的 `.venv`。锁文件提交到仓库；虚拟环境不提交。
-
-安装完成后检查核心依赖：
-
-```powershell
-python -m uv run --locked python -c "import PySide6, PIL, icalendar, recurring_ical_events, tzlocal, requests; print('Dependencies OK; PySide6', PySide6.__version__)"
-```
-
-## 启动与使用
-
-```powershell
 python -m uv run --locked python -X utf8 -m desktop_widgets
 ```
 
-也可以在项目目录运行 `./start.ps1`。启动脚本使用 `pythonw.exe`，不保留控制台。
-`-X utf8` 用于兼容 Python 3.10 在中文路径下读取可编辑安装的路径文件。
+也可运行 `./start.ps1`，使用 pythonw 后台启动。再次启动会唤出已有管理窗口。
+`./install-start-menu.ps1` 将快捷方式加入当前用户的开始菜单，移动项目后需重新运行。
+关闭管理窗口后组件仍保留；从托盘菜单退出整个程序。
 
-运行 `./install-start-menu.ps1` 可将“桌面组件”加入当前用户的开始菜单，使用项目图标和相同数据目录，无需管理员权限。移动项目后重新运行此脚本更新快捷方式；可在开始菜单右键固定到开始屏幕。
-
-首次启动显示一个空待办、一张空便签和一个未连接的日程组件：
-
-- 待办：底部输入任务后回车，勾选更新进度；双击直接编辑文字，右键打开任务及循环设置；拖动排序。
-- 便签：直接输入文字；Ctrl+V 粘贴图片，或点“＋ 图片”；选中图片后直接拖动四角等比例缩放。
-- 照片：从“新建 → 照片”选择图片，拖动图片移动，鼠标靠近右下角时缩放；左上角悬停显示锁按钮。图片铺满圆角区域，改变比例时居中裁切，不拉伸；右键可更换、收起或删除。
-- 组件：左上角锁图标切换位置锁定；拖动标题移动、右下角缩放；“···”菜单设置外观、置顶、收起或删除。
-- 管理窗口：圆角侧栏布局；新建待办和便签时先输入名称并选择底色。列表支持显示、收起和删除，可多选；删除后从回收站恢复。
-- 托盘：重新打开管理窗口、一键隐藏恢复、彻底退出。Ctrl+Alt+W 同样隐藏恢复；占用情况仅记录日志。
-- 再次运行启动脚本会唤出已有实例的管理窗口，最小化时也会恢复；旧版本实例需先退出一次才能使用此功能。
-- 开机启动：在管理窗口“设置”中启用。初次运行不自动修改系统启动项。
-- 日程：按 [Outlook 订阅说明](docs/outlook.md) 获取 ICS 链接，在管理面板的 Outlook 页面粘贴并订阅；不需要 Azure 或微软账号绑定。
-
-开发状态下默认数据目录是项目中的 `.local-data`（已排除 Git）；也可传入 `--data-dir` 指定目录。
-重启恢复内容和布局。移动项目时请一同备份数据目录并重新设置开机启动。
-
-## 开发检查
+从 [Release](https://github.com/Siriii1202/desktop-widgets/releases) 下载 wheel 后也可以安装：
 
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .\desktop_widgets-0.1.0-py3-none-any.whl
+.\.venv\Scripts\python.exe -X utf8 -m desktop_widgets
+```
+
+依赖由 pip 单独安装。严格复现环境时，使用包含 `uv.lock` 的源码归档及前面的锁定安装命令。
+查看版本：`python -m desktop_widgets --version`。
+
+## 使用示例
+
+- 管理面板选择“新建”，先输入名称和底色；支持多个待办、便签和照片。
+- 待办：输入“背单词”并回车；双击文字直接编辑，右键设置循环，拖动排序，勾选后更新进度。
+- 便签：直接输入文字，Ctrl+V 粘贴图片；拖动图片四角调整大小。
+- 照片：选择本地图片，拖动改变位置，右下角改变尺寸；左上角悬停显示锁定图标。
+- 日程：在“订阅设置”粘贴 Outlook 发布的 ICS 链接，显示当天时间、标题和地点。
+  详见 [Outlook 订阅说明](docs/outlook.md)，不需要 Azure 或微软账号绑定。
+- 各组件通过左上角锁定、右上角菜单设置颜色、透明度及置顶。拖动标题移动，右下角调整尺寸。
+- 管理面板支持多选显示、收起和删除，删除后可从回收站恢复。
+- 托盘菜单可一键隐藏/恢复、打开管理面板及退出。Ctrl+Alt+W 可用时也能隐藏/恢复。
+- 开机启动在管理面板“设置”中启用，安装过程不自动更改启动项。
+
+## 数据与隐私
+
+源码运行的数据位于项目的 `.local-data`；wheel 安装位于 `%LOCALAPPDATA%/DesktopWidgets`。
+可用 `--data-dir` 指定其他目录。更新程序前建议备份该目录；移动源码项目时一起移动。
+状态保存采用临时文件替换并保留上一份备份。用户内容、图片、日志、日历地址及虚拟环境均排除 Git。
+
+ICS 为只读订阅，程序不会修改 Outlook 日历。拥有发布链接的人可以读取相应内容，请保密；
+抓取在后台进行，并限制 HTTPS 主机、响应大小和超时。发布端的更新可能存在延迟。
+
+## 开发与验证
+
+```powershell
+python -m uv sync --locked --dev
 python -m uv run --locked ruff check .
 python -m uv run --locked ruff format --check .
 python -m uv run --locked pytest
 python -m uv run --locked pre-commit install
+python -m uv run --locked pre-commit run --all-files
+python -m uv build --no-sources
+python scripts/check_release.py --history --dist-dir dist
 ```
 
-测试使用独立临时目录与 Qt 离屏平台，不读写个人便签和 Outlook 订阅数据。
-真实桌面、开机启动及账户连接的验收见 [人工检查清单](docs/manual-checks.md)。
+测试使用临时目录和 Qt 离屏平台，不接触个人笔记及真实日历。
+[CI](.github/workflows/ci.yml) 在干净 Windows 环境按 `uv.lock` 安装，测试 Python 3.10、3.13，
+执行 Ruff、pytest、pre-commit、构建、内容检查及独立环境 wheel 启动检查。
 
-## 功能设计
+用户已在 Windows 本机验收桌面显示、相同尺寸和半径的毛玻璃圆角及实际 ICS 订阅。
+[验证记录](docs/validation.md) 区分自动检查和人工验收，
+[人工清单](docs/manual-checks.md) 保留 Explorer 重启、多显示器等后续检查项。
+受限执行环境无法建立命名管道时，仅本地使用 `DESKTOP_WIDGETS_TEST_NO_IPC=1` 跳过 IPC 用例；CI 不设置该变量。
 
-详见 [需求说明](docs/requirements.md)。Outlook 通过发布的 ICS 只读链接读取日程；配置保存在本机，网络请求在后台执行。
+## 课程要求与发布
 
-## 数据与隐私
+| 要求 | 对应文件或流程 |
+| --- | --- |
+| 可运行功能及示例 | 上面的安装和使用说明；src/desktop_widgets |
+| Git 与依赖管理 | 有意义的迭代提交、pyproject.toml、uv.lock |
+| 测试与质量 | tests、Ruff 配置、.pre-commit-config.yaml |
+| 持续集成 | .github/workflows/ci.yml；干净环境锁定安装及 wheel 检查 |
+| 开源文档及许可 | LICENSE、CONTRIBUTING.md、THIRD_PARTY_NOTICES.md、docs/licenses |
+| 版本发布 | CHANGELOG.md、版本 Tag 及 GitHub Release；远端执行结果以发布页为准 |
+| Agent 使用说明 | 下文的用途与人工核查方式 |
 
-组件内容保存在本机数据目录；不提交用户便签、日程或订阅链接。
-Outlook 订阅链接保存在本机数据目录；获得链接的人可读取已发布的信息，请妥善保管。
-状态使用临时文件替换和上一版备份；数据损坏时尝试恢复备份，无法恢复则报错并保留文件。
-
-## 开发进度与课程要求
-
-- [x] 建立独立本地 Git 仓库、Python 项目结构和依赖声明。
-- [x] 由 uv 生成锁文件并安装依赖。
-- [x] 实现桌面组件与本地保存恢复的首版本。
-- [x] 编写 Outlook ICS 订阅和显示代码（真实链接待本机验收）。
-- [x] 为核心、边界与异常行为编写 pytest 测试。
-- [x] 通过 Ruff 与 pre-commit 检查。
-- [ ] 补齐安装、运行、使用示例和人工验收记录。
-- [ ] 检查所有直接及间接依赖的许可证和分发义务。
-- [ ] 本地验收后配置 GitHub Actions、版本 Tag 及 GitHub Release。
-
-Docker 与 PyPI 发布不在当前必需范围内。
-
-## 已知限制
-
-- 桌面层保持独立 Qt 绘制，持续跟踪桌面和前台变化维护层级；“显示桌面”、前台应用切换和 Explorer 重启恢复仍需人工验证。
-- 毛玻璃接口可用不等于所有 Windows 合成环境都能正确显示，需以实际桌面效果验收为准。
-- 当前显示一个 Outlook ICS 订阅，网络更新通过后台线程完成；微软发布内容可能存在更新延迟。
-- 尚未进行 GitHub Actions、Tag 和 Release 发布；这不影响本地试用。
+v0.1.0 发布物为本项目 wheel、sdist 及 GitHub 源码归档，包含帮助及许可声明。
+不捆绑 Qt DLL、虚拟环境或用户资料。构建输出在 dist 中，发布前检查 Git 历史和归档内容。
+[更新记录](CHANGELOG.md) · [Actions](https://github.com/Siriii1202/desktop-widgets/actions) ·
+[Release](https://github.com/Siriii1202/desktop-widgets/releases)
 
 ## Coding Agent 使用说明
 
-本项目使用 ChatGPT / Codex 辅助需求整理、代码编写、调试和测试。
-人工核查包括：审阅变更，运行自动检查，在真实 Windows 桌面逐项验证交互、数据保存与恢复，并核对 Outlook 显示内容。
-工具执行结果与尚未验证事项应如实记录，不把模拟数据当作真实同步成功。
+使用 ChatGPT / Codex 协助需求整理、实现、调试、测试、文档及发布准备。
+人工核查包括逐项提出交互要求、真实 Windows 桌面试用、重启和数据恢复检查、核对 Outlook 日程。
+自动测试验证核心行为、边界与异常；真实显示效果由用户验收。未验证场景保留在人工清单中。
 
 ## 开源与贡献
 
-项目自身源码采用 MIT 许可证，见 [LICENSE](LICENSE)。
-第三方依赖各自保留其许可证：尤其发布 PySide6 应用时，需要核查 Qt / PySide6 对应许可及分发要求。
-贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+项目代码使用 [MIT](LICENSE)。依赖各自保留许可；详见 [第三方声明](THIRD_PARTY_NOTICES.md)。
+图标由项目自行绘制，未包含第三方图片素材。贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+
+维护者发布：在已登录 GitHub CLI 的 PowerShell 运行 `./scripts/publish.ps1`。
+脚本验证账号和工作区，推送真实提交历史，等待 CI 成功，再创建 v0.1.0 Tag 与 Release。
+如果 CI 失败，先修复并提交，再重新运行。脚本不覆盖已有标签及 Release 资源。
