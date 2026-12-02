@@ -4,7 +4,7 @@
 
 - GitHub Actions 在 Windows 的 Python 3.10、3.13 环境中执行锁定安装、测试、Ruff、pre-commit、构建及 wheel 安装检查。
 - 非 GUI 测试统一执行，27 项 GUI 用例逐项使用独立进程；子进程失败或原生崩溃会使检查失败。
-- 本地受限环境的 IPC 用例跳过；GitHub Windows CI 不设置跳过变量。
+- 跨进程唤起功能由 GitHub Windows CI 的 IPC 测试验证。
 - 安装包检查涵盖帮助文件、模块导入、Qt 初始化及用户数据目录。
 - 发布内容检查覆盖 Git 历史及 wheel/sdist，检查个人数据路径、订阅地址及凭据特征。
 

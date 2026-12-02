@@ -19,6 +19,4 @@ First source release for Windows desktop widgets.
 - Locked uv environment, pytest, Ruff, pre-commit and Windows GitHub Actions.
 - Wheel/sdist packaging, dependency notices and release privacy checks.
 
-Desktop visuals and calendar access were manually accepted on the developer's
-Windows machine. Multi-monitor and Explorer restart scenarios remain on the manual
-checklist. This release contains Python packages, not a standalone executable.
+Distributed as Python packages. See docs/manual-checks.md for Windows compatibility checks.

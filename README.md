@@ -79,11 +79,9 @@ v0.1.1 发布物为本项目 wheel、sdist 及 GitHub 源码归档，包含帮�
 [更新记录](CHANGELOG.md) · [Actions](https://github.com/Siriii1202/desktop-widgets/actions) ·
 [Release](https://github.com/Siriii1202/desktop-widgets/releases)
 
-## Coding Agent 使用说明
+## 开发工具
 
-使用 ChatGPT / Codex 协助需求整理、实现、调试、测试、文档及发布准备。
-人工核查包括逐项提出交互要求、真实 Windows 桌面试用、重启和数据恢复检查、核对 Outlook 日程。
-自动测试验证核心行为、边界与异常；
+使用 ChatGPT / Codex 辅助实现、调试、测试与文档编写。代码通过自动测试和 Windows 实机检查验证，检查内容包括桌面交互、数据恢复及 Outlook 日程显示。
 
 ## 开源与贡献
 
