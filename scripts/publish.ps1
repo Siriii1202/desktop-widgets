@@ -27,7 +27,7 @@ python -m uv run --locked ruff format --check .
 Assert-Exit 'Ruff format'
 python -m uv run --locked pre-commit run --all-files
 Assert-Exit 'Pre-commit'
-python -m uv run --locked pytest
+python -m uv run --locked python scripts/run_tests.py
 Assert-Exit 'Tests'
 python -m uv build --no-sources
 Assert-Exit 'Build'
