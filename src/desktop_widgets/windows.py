@@ -178,7 +178,6 @@ class DesktopLayer:
     def __init__(self):
         self.host = 0
         self.windows: dict[int, QWindow] = {}
-        self.desktop_active = False
         self.last_layout = None
 
     def find_host(self) -> int:
@@ -224,18 +223,9 @@ class DesktopLayer:
         api = _user32()
         foreground = api.GetForegroundWindow()
         shell_is_raised = bool(api.GetWindowLongPtrW(host, -20) & 0x00000008)
-        if foreground not in self.windows:
-            self.desktop_active = (
-                shell_is_raised
-                or foreground == host
-                or (bool(foreground) and api.GetAncestor(foreground, 2) == host)
-            )
-        elif shell_is_raised:
-            self.desktop_active = True
-
         # Do not keep raising unchanged surfaces: IME candidate windows and
         # transient system popups must retain their natural position above us.
-        layout = (host, foreground, self.desktop_active, shell_is_raised, tuple(self.windows))
+        layout = (host, foreground, shell_is_raised, tuple(self.windows))
         hidden = any(not api.IsWindowVisible(hwnd) or api.IsIconic(hwnd) for hwnd in self.windows)
         if layout == self.last_layout and not hidden:
             return True
@@ -248,24 +238,17 @@ class DesktopLayer:
         while anchor in self.windows and anchor not in visited:
             visited.add(anchor)
             anchor = api.GetWindow(anchor, 3)
-        if not self.desktop_active and anchor and api.GetWindowLongPtrW(anchor, -20) & 8:
-            anchor = 0
-        if self.desktop_active and anchor and not api.GetWindowLongPtrW(anchor, -20) & 8:
+        if anchor and api.GetWindowLongPtrW(anchor, -20) & 8:
             anchor = 0
         flags = 0x0001 | 0x0002 | 0x0010 | 0x0200  # NOSIZE, NOMOVE, NOACTIVATE, NOOWNERZORDER
         okay = True
         for hwnd, window in self.windows.items():
             was_topmost = bool(api.GetWindowLongPtrW(hwnd, -20) & 8)
-            if was_topmost != self.desktop_active:
-                okay = (
-                    bool(
-                        api.SetWindowPos(hwnd, -1 if self.desktop_active else -2, 0, 0, 0, 0, flags)
-                    )
-                    and okay
-                )
+            if was_topmost:
+                okay = bool(api.SetWindowPos(hwnd, -2, 0, 0, 0, 0, flags)) and okay
             if not api.IsWindowVisible(hwnd) or api.IsIconic(hwnd):
                 window.showNormal()
-            target = anchor or (-1 if self.desktop_active else 1)
+            target = anchor or 1  # HWND_BOTTOM; never promote desktop surfaces.
             okay = bool(api.SetWindowPos(hwnd, target, 0, 0, 0, 0, flags | 0x0040)) and okay
             anchor = hwnd
         self.last_layout = layout if okay else None

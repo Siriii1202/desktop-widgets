@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Keep unpinned widgets and their glass surfaces below applications when the desktop is clicked.
+
 ## 0.1.1 — 2026-12-02
 
 - Simplify agenda controls to a monochrome refresh symbol and update timestamp.
