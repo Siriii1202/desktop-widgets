@@ -34,25 +34,33 @@ def test_regular_apps_stay_above_desktop_widgets_without_embedding(native):
     widget.setParent.assert_not_called()
     native.SetParent.assert_not_called()
     assert native.SetWindowPos.call_args.args[1] == 800
-    assert not layer.desktop_active
 
 
-def test_show_desktop_promotes_surface_then_app_focus_returns_it_to_desktop_band(native):
+@pytest.mark.parametrize("foreground", [100, 101, 200, 900])
+@pytest.mark.parametrize("shell_raised", [False, True])
+def test_desktop_and_widget_focus_never_promote_surfaces(native, foreground, shell_raised):
     layer = windows.DesktopLayer()
-    widget = Mock()
-    widget.winId.return_value = 200
+    card, glass = Mock(), Mock()
+    card.winId.return_value, glass.winId.return_value = 200, 201
+    native.GetForegroundWindow.return_value = foreground
+    native.GetAncestor.return_value = 100
+    native.GetWindowLongPtrW.side_effect = lambda hwnd, index: (
+        8 if hwnd in (200, 201) or (hwnd == 100 and shell_raised) else 0
+    )
+    assert layer.sync([card, glass])
+    calls = native.SetWindowPos.call_args_list
+    assert [call.args[1] for call in calls] == [-2, 800, -2, 200]
+    assert all(call.args[-1] & 0x0010 for call in calls)  # NOACTIVATE
+
+
+def test_topmost_shell_neighbor_cannot_promote_desktop_surfaces(native):
+    layer = windows.DesktopLayer()
+    card = Mock()
+    card.winId.return_value = 200
     native.GetForegroundWindow.return_value = 100
-    native.GetWindowLongPtrW.side_effect = lambda hwnd, index: 8 if hwnd == 100 else 0
-    assert layer.attach(widget)
-    assert layer.desktop_active
-    assert any(call.args[1] == -1 for call in native.SetWindowPos.call_args_list)
-    native.GetForegroundWindow.return_value = 900
-    native.GetWindowLongPtrW.side_effect = lambda hwnd, index: 8 if hwnd == 200 else 0
-    native.SetWindowPos.reset_mock()
-    assert layer.reconcile()
-    assert not layer.desktop_active
-    assert any(call.args[1] == -2 for call in native.SetWindowPos.call_args_list)
-    assert native.SetWindowPos.call_args.args[1] == 800
+    native.GetWindowLongPtrW.return_value = 8
+    assert layer.attach(card)
+    assert [call.args[1] for call in native.SetWindowPos.call_args_list] == [-2, 1]
 
 
 def test_sync_drops_hidden_surfaces_and_does_not_restore_them(native):
