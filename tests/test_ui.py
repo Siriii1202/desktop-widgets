@@ -89,6 +89,76 @@ def test_task_check_updates_progress_and_survives_reopen(controller):
     assert saved.data["widgets"][0]["tasks"][0]["done"] is True
 
 
+def test_completed_tasks_move_below_pending_and_restore_on_uncheck(controller, app):
+    todo = next(card for card in controller.cards.values() if isinstance(card, TodoCard))
+    for text in ("A", "B", "C"):
+        todo.entry.setText(text)
+        todo.quick_add()
+    first, second = todo.tasks.item(0), todo.tasks.item(1)
+
+    def texts():
+        return [todo.tasks.item(index).text() for index in range(todo.tasks.count())]
+
+    second.setCheckState(Qt.CheckState.Checked)
+    assert texts() == ["A", "C", "B"]
+    first.setCheckState(Qt.CheckState.Checked)
+    assert texts() == ["C", "A", "B"]
+    first.setCheckState(Qt.CheckState.Unchecked)
+    assert texts() == ["A", "C", "B"]
+    assert todo.summary.text() == "1 / 3"
+    first.setText("Edited A")
+    assert texts() == ["Edited A", "C", "B"]
+    todo.entry.setText("D")
+    todo.quick_add()
+    assert texts() == ["Edited A", "C", "D", "B"]
+
+    # Drag the last pending task to the front and verify its order survives reload.
+    todo.tasks.insertItem(0, todo.tasks.takeItem(2))
+    todo.reorder()
+    app.processEvents()
+    saved = Store(controller.store.directory)
+    todo.record.update(
+        next(widget for widget in saved.data["widgets"] if widget["id"] == todo.record["id"])
+    )
+    todo.reload()
+    assert texts() == ["D", "Edited A", "C", "B"]
+    completed = todo.tasks.item(3)
+    completed.setCheckState(Qt.CheckState.Unchecked)
+    assert texts() == ["D", "Edited A", "C", "B"]
+    assert todo.summary.text() == "0 / 4"
+
+
+def test_completion_click_and_recurring_reset_keep_status_groups(controller, app):
+    todo = next(card for card in controller.cards.values() if isinstance(card, TodoCard))
+    for text in ("A", "B", "C"):
+        todo.entry.setText(text)
+        todo.quick_add()
+    first, _, recurring = todo.record["tasks"]
+    first["done"] = recurring["done"] = True
+    recurring["rule"] = {"kind": "daily", "anchor": date.today().isoformat()}
+    recurring["next_reset"] = date.today().isoformat()
+    todo.reload()
+    app.processEvents()
+    pending = todo.tasks.item(0)
+    assert pending.text() == "B"
+    rect = todo.tasks.visualItemRect(pending)
+    QTest.mouseClick(
+        todo.tasks.viewport(),
+        Qt.MouseButton.LeftButton,
+        pos=rect.topLeft() + QPoint(14, rect.height() // 2),
+    )
+    assert todo.bar.value() == 100
+    controller.tick()
+    assert [todo.tasks.item(i).text() for i in range(3)] == ["C", "A", "B"]
+    assert todo.tasks.item(0).checkState() == Qt.CheckState.Unchecked
+    assert todo.summary.text() == "2 / 3"
+    # A drag across groups must not put completed tasks above pending tasks.
+    todo.tasks.insertItem(0, todo.tasks.takeItem(1))
+    todo.reorder()
+    app.processEvents()
+    assert [todo.tasks.item(i).text() for i in range(3)] == ["C", "A", "B"]
+
+
 def test_vector_checkbox_click_updates_progress_and_saved_task(controller, app):
     todo = next(card for card in controller.cards.values() if isinstance(card, TodoCard))
     todo.entry.setText("点击勾选")

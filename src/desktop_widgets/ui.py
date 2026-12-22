@@ -923,7 +923,7 @@ class TodoCard(Card):
     def reload(self):
         self.tasks.blockSignals(True)
         self.tasks.clear()
-        for task in self.record["tasks"]:
+        for task in sorted(self.record["tasks"], key=lambda task: task["done"]):
             item = QListWidgetItem(task["text"])
             item.setData(Qt.ItemDataRole.UserRole, task["id"])
             item.setFlags(
@@ -939,6 +939,25 @@ class TodoCard(Card):
             self.tasks.addItem(item)
         self.tasks.blockSignals(False)
         self.update_progress()
+
+    def sort_tasks(self):
+        order = {task["id"]: index for index, task in enumerate(self.record["tasks"])}
+        items = [self.tasks.item(index) for index in range(self.tasks.count())]
+        items.sort(
+            key=lambda item: (
+                item.checkState() == Qt.CheckState.Checked,
+                order[item.data(Qt.ItemDataRole.UserRole)],
+            )
+        )
+        current = self.tasks.currentItem()
+        blocked = self.tasks.blockSignals(True)
+        for index, item in enumerate(items):
+            row = self.tasks.row(item)
+            if row != index:
+                self.tasks.insertItem(index, self.tasks.takeItem(row))
+        if current is not None:
+            self.tasks.setCurrentItem(current)
+        self.tasks.blockSignals(blocked)
 
     def decorate(self, item, done):
         font = QFont(FONT, 12)
@@ -984,6 +1003,7 @@ class TodoCard(Card):
         item.setText(task["text"])
         self.decorate(item, task["done"])
         self.tasks.blockSignals(False)
+        self.sort_tasks()
         self.update_progress()
         self.controller.save()
 
@@ -1024,6 +1044,8 @@ class TodoCard(Card):
             by_id[self.tasks.item(i).data(Qt.ItemDataRole.UserRole)]
             for i in range(self.tasks.count())
         ]
+        # Finish the drag operation before moving rows back into their status groups.
+        QTimer.singleShot(0, self.sort_tasks)
         self.controller.save()
 
     def task_menu(self, point):

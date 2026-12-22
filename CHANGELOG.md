@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Group completed tasks below pending tasks; keep manual ordering within each group.
+
 - Keep unpinned widgets and their glass surfaces below applications when the desktop is clicked.
 
 ## 0.1.1 — 2026-12-02
